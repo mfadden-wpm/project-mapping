@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2027 conference plan</title>
-<meta name="claude:search" content="A planning site for one office's business-development conferences for the year, plus selected practice-area conferences, built from budget sheets. It shows a month-by-month board of every conference with who is going, where, and what was budgeted, plus a budget breakdown by category and a searchable list of all budget lines. Viewers can follow conferences and tick off registration, travel and hotel. Looks like a medicine-box label in emerald, pink and black; also called an event calendar, trade-show tracker or conference roadmap.">
+<meta name="claude:search" content="A planning site for one office's business-development conferences for the year, plus selected practice-area conferences, built from budget sheets. It shows a month-by-month board of every conference and the viewer's other BD activities with who is going, where, and what was budgeted, plus a list of everything the viewer attends, a budget breakdown by category and a searchable list of all budget lines. Viewers can follow conferences and tick off registration, travel and hotel. Looks like a medicine-box label in emerald, pink and black; also called an event calendar, trade-show tracker or conference roadmap.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -65,6 +65,11 @@ section{padding-block:clamp(24px,4vw,48px)}
 .mo h3{font-size:22px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
 .mo h3 small{font-size:14px;font-weight:500}
 .mo.empty{color:var(--soft)}
+.mo.on{grid-column:1/-1;background:var(--pk);color:var(--pkink);min-height:0}
+.mo.on .evs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));column-gap:24px}
+.mo.on .ev .m,.mo.on .ev .day{color:inherit}
+.ev.bd .n{font-weight:500}
+.ev .tag{font-size:12px;padding:0 5px;vertical-align:1px}
 .ev{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:8px 0 9px;border-top:1px solid color-mix(in srgb,var(--line) 30%,transparent)}
 .ev:focus-visible{outline:3px solid var(--em)}
 .ev:hover .n{text-decoration:underline}
@@ -153,11 +158,13 @@ footer{border-top:3px solid var(--line);padding-block:20px;font-size:14px;color:
     <div class="tabs" role="tablist">
       <a href="#calendar" id="t-calendar">Calendar</a>
       <a href="#conferences" id="t-conferences">Conferences</a>
+      <a href="#my-bd" id="t-my-bd">My BD</a>
       <a href="#teams" id="t-teams">Teams</a>
       <a href="#all-lines" id="t-all-lines">All BD lines</a>
     </div>
     <div class="flt">
       <input id="q" type="search" placeholder="Search events, people, cities" aria-label="Search">
+      <select id="show" aria-label="Show"><option value="">Conferences + my BD</option><option value="conf">Conferences only</option><option value="bd">My other BD only</option><option value="me">Everything I attend</option></select>
       <select id="team" aria-label="Team"><option value="">All teams</option></select>
       <label class="chk"><input type="checkbox" id="mine"> Following</label>
     </div>
@@ -167,7 +174,7 @@ footer{border-top:3px solid var(--line);padding-block:20px;font-size:14px;color:
 <main>
   <section id="v-calendar" class="wrap">
     <h2>Month by month</h2>
-    <p class="lede">Conferences sit in the month their first date falls in. Shaded cells hold the ones budgeted only to a quarter or season; pink holds the ones with no date yet. Click any conference for its budget lines and your planning checklist.</p>
+    <p class="lede">Conferences and your other BD (marked BD) sit in the month of each date the budget names; recurring BD with no single date is in the all-year row. Shaded cells hold items budgeted only to a quarter or season; pink holds the ones with no date yet. Click anything for its budget lines and your checklist.</p>
     <div class="board" id="board"></div>
   </section>
 
@@ -177,6 +184,15 @@ footer{border-top:3px solid var(--line);padding-block:20px;font-size:14px;color:
     <div class="scroll"><table class="stack" id="ctable"><thead><tr>
       <th><button data-s="m">When</button></th><th><button data-s="name">Conference</button></th><th>Where</th><th>Teams</th><th class="r"><button data-s="total">Budget</button></th>
     </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section id="v-my-bd" class="wrap" hidden>
+    <h2>Everything with you on it</h2>
+    <p class="lede">Every budget line that names you as an attendee: conferences and the rest of your BD.</p>
+    <div class="scroll"><table class="stack" id="mtable"><thead><tr>
+      <th>When</th><th>Activity</th><th>Where</th><th>Category</th><th class="r">Budget</th>
+    </tr></thead><tbody></tbody></table></div>
+    <p class="note" id="myNote"></p>
   </section>
 
   <section id="v-teams" class="wrap" hidden>
@@ -240,17 +256,38 @@ for (const c of confs) {
   c.q = dated ? dated.q : qd ? qd.q : null;
   const src = dated || qd || c.lines[0];
   const m = src.when.match(dayRe) || (/^\d/.test(src.when) ? null : null);
-  c.day = m ? m[1].slice(0,3) + ' ' + m[2].replace(/\s*[-–]\s*/, '–') : (c.month ? MON[c.month-1].slice(0,3) : '');
+  c.day = m && c.month ? m[1].slice(0,3) + ' ' + m[2].replace(/\s*[-–]\s*/, '–') : (c.month ? MON[c.month-1].slice(0,3) : '');
   c.when = src.when || 'Date TBD';
   c.where = (c.lines.find(l => l.where && !/^(tbd|n\/a)$/i.test(l.where)) || {}).where || 'TBD';
   c.teams = [...new Set(c.lines.map(l => l.team))];
   c.sort = (c.month || (c.q ? c.q * 3 + 0.5 : 99)) + (m ? parseInt(m[2]) / 100 : 0);
   c.text = (c.name + ' ' + c.lines.map(l => [l.event, l.who, l.where, l.team, l.notes, l.outcome].join(' ')).join(' ')).toLowerCase();
+  c.kind = 'conf';
+  c.me = c.lines.some(l => l.me);
+  // a line can name more than one meeting (e.g. spring and fall conventions)
+  const ms = [...new Map(c.lines.flatMap(l => l.dates || []).filter(d => d[0] !== c.month).map(d => [d[0], d])).values()];
+  c.occ = c.month ? [{m: c.month, day: c.day}, ...(ms.length <= 2 ? ms.map(([mo, d]) => ({m: mo, day: MON[mo-1].slice(0,3) + (d ? ' ' + d : '')})) : [])] : [];
 }
 confs.sort((a, b) => a.sort - b.sort || b.total - a.total);
 
+/* my other BD: one item per line that names me and is not a conference */
+const bds = D.rows.filter(r => r.me && !r.conf).map(r => {
+  const ds = r.dates || [];
+  const many = ds.length >= 6;
+  const occ = !many ? ds.map(([mo, d]) => ({m: mo, day: MON[mo-1].slice(0,3) + (d ? ' ' + d : '')})) : [];
+  const it = {key: r.id, name: r.event, lines: [r], total: r.total, kind: 'bd', me: true, teams: [r.team],
+    when: r.when || 'Timing TBD', where: r.where || 'TBD', occ, month: occ[0]?.m || null,
+    q: occ.length ? occ[0].m && Math.ceil(occ[0].m / 3) : (!r.ongoing ? r.q : null),
+    ongoing: r.ongoing || many || (!occ.length && !r.q), day: occ[0]?.day || ''};
+  it.sort = it.month || (it.q ? it.q * 3 + 0.5 : 99);
+  it.text = [r.event, r.who, r.where, r.team, r.notes, r.outcome, r.cat].join(' ').toLowerCase();
+  byKey[it.key] = it;
+  return it;
+});
+const items = confs.concat(bds);
+
 /* filters */
-const st = {q: '', team: '', mine: false, cat: '', sort: 'm', dir: 1};
+const st = {q: '', team: '', mine: false, cat: '', show: '', sort: 'm', dir: 1};
 const teamsSorted = D.teams.filter(t => t.lines);
 $('team').insertAdjacentHTML('beforeend', teamsSorted.map(t => `<option value="${esc(t.team)}">${esc(t.team)}</option>`).join(''));
 const cats = [...new Set(D.rows.map(r => r.cat))].sort();
@@ -261,49 +298,71 @@ const EXTRA = teamsSorted.filter(t => t.partial);
 const SOLO = teamsSorted.length === 1;
 const who = l => l.who.replace(/^\d+\s*(total)?\s*,\s*/i, '');
 const tm = c => ONE ? [[...new Set(c.lines.map(who).filter(Boolean))].join('; ') || 'Attendees TBD', ...c.teams.filter(t => t !== ONE.team).map(short)].join(' · ') : c.teams.map(short).join(', ');
-const pass = c => (!st.q || c.text.includes(st.q)) && (!st.team || c.teams.includes(st.team)) && (!st.mine || store.f[c.key]);
+const pass = c => (!st.q || c.text.includes(st.q)) && (!st.team || c.teams.includes(st.team)) && (!st.mine || store.f[c.key])
+  && (!st.show || (st.show === 'conf' ? c.kind === 'conf' : st.show === 'bd' ? c.kind === 'bd' : c.me));
 
 /* header */
 function header() {
   const total = confs.reduce((s, c) => s + c.total, 0);
   const people = confs.filter(c => c.month).reduce((a, c) => (a[c.month] = (a[c.month] || 0) + 1, a), {});
   const busy = Object.entries(people).sort((a, b) => b[1] - a[1])[0];
-  $('headline').textContent = ONE ? `${city(ONE.team)}${EXTRA.length ? ' + practice areas' : ''}: ${confs.length} conferences, ${usd(total)} for 2027` : `${confs.length} conferences, ${usd(total)} budgeted for 2027`;
+  const bdTotal = bds.reduce((s, c) => s + c.total, 0);
+  $('headline').textContent = ONE ? `${city(ONE.team)}${EXTRA.length ? ' + practice areas' : ''}: ${confs.length} conferences${bds.length ? ` and ${bds.length} more BD activities` : ''} for 2027` : `${confs.length} conferences, ${usd(total)} budgeted for 2027`;
   const bud = ONE ? (ONE.requested || D.rows.reduce((s, r) => s + r.total, 0)) : 0;
-  $('figs').innerHTML = [
+  $('figs').innerHTML = (bds.length ? [
+    [usd(total), 'on conferences'],
+    [usd(bdTotal), `on your other BD (${bds.length} lines)`],
+  ] : [
     [confs.filter(c => c.month).length, 'have a month set'],
     ONE && EXTRA.length ? [usd(confs.reduce((s, c) => s + c.lines.filter(l => l.team !== ONE.team).reduce((a, l) => a + l.total, 0), 0)), `from ${EXTRA.map(t => short(t.team)).join(' and ')} budgets`]
     : ONE ? [Math.round(total / bud * 100) + '%', `of the ${usd(bud)} BD budget`] : [confs.filter(c => c.teams.length > 1).length, 'shared by 2+ teams'],
-    [busy ? MON[busy[0]-1] : '–', busy ? `busiest month, ${busy[1]} events` : 'busiest month'],
-  ].map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  ]).concat([
+    [busy ? MON[busy[0]-1] : '–', busy ? `busiest conference month, ${busy[1]} events` : 'busiest month'],
+  ]).map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
 }
 function nextUp() {
   const now = new Date();
   const ym = now.getFullYear() > 2027 ? 13 : now.getFullYear() < 2027 ? 0 : now.getMonth() + 1;
-  const fol = confs.filter(c => store.f[c.key] && c.month && c.month >= ym);
-  const list = (fol.length ? fol : confs.filter(c => c.month && c.month >= ym)).slice(0, 4);
+  const up = items.flatMap(c => c.occ.filter(o => o.m >= ym).slice(0, 1).map(o => ({c, o, s: o.m + (parseInt(o.day.split(' ')[1]) || 0) / 100})))
+    .sort((a, b) => a.s - b.s);
+  const fol = up.filter(x => store.f[x.c.key]);
+  const list = (fol.length ? fol : up).slice(0, 4).map(x => Object.assign({}, x.c, {day: x.o.day}));
   $('nextTitle').textContent = fol.length ? 'Next on your follow list' : 'Coming up first';
-  $('nextList').innerHTML = list.map(c => `<li><button data-k="${esc(c.key)}"><span class="d">${esc(c.day)}</span><span>${esc(c.name)}<small>${esc(c.where)} · ${esc(tm(c))}</small></span></button></li>`).join('') || '<li>Nothing dated yet.</li>';
+  $('nextList').innerHTML = list.map(c => `<li><button data-k="${esc(c.key)}"><span class="d">${esc(c.day)}</span><span>${c.kind === 'bd' ? '<span class="tag">BD</span>' : ''}${esc(c.name)}<small>${esc(c.where)} · ${esc(tm(c))}</small></span></button></li>`).join('') || '<li>Nothing dated yet.</li>';
 }
 
 /* calendar */
-function evBtn(c, showDay = true) {
-  return `<button class="ev" data-k="${esc(c.key)}"><span class="n">${store.f[c.key] ? '<span class="star" aria-label="Following">★ </span>' : ''}${esc(c.name)}</span><span class="m">${showDay && c.day ? `<span class="day">${esc(c.day)}</span>` : ''}<span>${esc(c.where)}</span><span>${esc(tm(c))}</span><span>${usd(c.total)}</span></span></button>`;
+function evBtn(c, day) {
+  const bd = c.kind === 'bd';
+  return `<button class="ev${bd ? ' bd' : ''}" data-k="${esc(c.key)}"><span class="n">${store.f[c.key] ? '<span class="star" aria-label="Following">★ </span>' : ''}${bd ? '<span class="tag">BD</span>' : ''}${esc(c.name)}</span><span class="m">${day ? `<span class="day">${esc(day)}</span>` : ''}${bd && !day ? `<span>${esc(c.when)}</span>` : ''}<span>${esc(c.where)}</span><span>${esc(tm(c))}</span><span>${usd(c.total)}</span></span></button>`;
 }
-function cell(cls, title, list, showDay) {
-  const sum = list.reduce((s, c) => s + c.total, 0);
-  return `<div class="mo ${cls}${list.length ? '' : ' empty'}"><h3>${esc(title)}<small>${list.length ? `${list.length} · ${usd(sum)}` : 'None'}</small></h3>${list.map(c => evBtn(c, showDay)).join('')}</div>`;
+function cell(cls, title, list) {   // list of [item, day]
+  const nc = list.filter(([c]) => c.kind === 'conf').length, nb = list.length - nc;
+  const sum = [nc ? `${nc} conf.` : '', nb ? `${nb} BD` : ''].filter(Boolean).join(' · ') || 'None';
+  return `<div class="mo ${cls}${list.length ? '' : ' empty'}"><h3>${esc(title)}<small>${sum}</small></h3><div class="evs">${list.map(([c, d]) => evBtn(c, d)).join('')}</div></div>`;
 }
 function calendar() {
-  const vis = confs.filter(pass);
+  const vis = items.filter(pass);
+  const at = m => vis.flatMap(c => c.occ.filter(o => o.m === m).map(o => [c, o.day, parseInt(o.day.split(' ')[1]) || 0]))
+    .sort((a, b) => a[2] - b[2] || (a[0].kind === 'conf' ? -1 : 1));
   let h = '';
+  const year = vis.filter(c => c.kind === 'bd' && c.ongoing).map(c => [c, '']);
+  if (year.length) h += cell('on', 'All year: recurring BD', year);
   for (let q = 1; q <= 4; q++) {
-    for (let m = q * 3 - 2; m <= q * 3; m++) h += cell('', MON[m-1], vis.filter(c => c.month === m), true);
-    const qo = vis.filter(c => !c.month && c.q === q);
-    if (qo.length) h += cell('q', `Q${q}, month not set`, qo, false);
+    for (let m = q * 3 - 2; m <= q * 3; m++) h += cell('', MON[m-1], at(m));
+    const qo = vis.filter(c => !c.occ.length && c.q === q && !(c.kind === 'bd' && c.ongoing)).map(c => [c, '']);
+    if (qo.length) h += cell('q', `Q${q}, month not set`, qo);
   }
-  h += cell('tbd', 'Date TBD', vis.filter(c => !c.month && !c.q), false);
+  h += cell('tbd', 'Date TBD', vis.filter(c => !c.occ.length && !c.q && !(c.kind === 'bd' && c.ongoing)).map(c => [c, '']));
   $('board').innerHTML = h;
+}
+
+/* my BD table */
+function mytable() {
+  const vis = items.filter(c => c.me && pass(c)).sort((a, b) => a.sort - b.sort);
+  $('mtable').tBodies[0].innerHTML = vis.map(c => `<tr class="click" data-k="${esc(c.key)}" tabindex="0"><td>${esc(c.kind === 'bd' && c.ongoing ? c.when.replace(/\s*\(2027:[^)]*\)/, '') : c.day || (c.q ? 'Q' + c.q : 'TBD'))}</td><td><span class="tag">${c.kind === 'bd' ? 'BD' : 'Conf.'}</span><b>${store.f[c.key] ? '★ ' : ''}${esc(c.name)}</b></td><td>${esc(c.where)}</td><td>${esc(c.lines.map(l => l.cat).filter((v, i, a) => a.indexOf(v) === i).join(', '))}</td><td class="r">${usd(c.total)}</td></tr>`).join('') || '<tr><td colspan="5">Nothing matches.</td></tr>';
+  const sc = vis.filter(c => c.kind === 'conf'), sb = vis.filter(c => c.kind === 'bd');
+  $('myNote').textContent = `${sc.length} conferences (${usd(sc.reduce((s, c) => s + c.total, 0))}, whole line budgets including colleagues on the same line) and ${sb.length} other BD lines (${usd(sb.reduce((s, c) => s + c.total, 0))}).`;
 }
 
 /* conference table */
@@ -350,7 +409,7 @@ function budget() {
 function atable() {
   const q = st.q;
   const vis = D.rows.filter(r => (!st.team || r.team === st.team) && (!st.cat || r.cat === st.cat) && (!q || [r.event, r.who, r.where, r.team, r.notes, r.outcome, r.cat].join(' ').toLowerCase().includes(q)) && (!st.mine || store.f[r.group || r.id]));
-  $('atable').tBodies[0].innerHTML = vis.map(r => `<tr${r.conf ? ` class="click" data-k="${esc(r.group || r.id)}" tabindex="0"` : ''}><td>${r.conf ? '<span class="tag">Conf.</span>' : ''}${esc(r.event)}</td>${SOLO ? '' : `<td>${esc(short(r.team))}</td>`}<td>${esc(r.cat)}</td><td>${esc(r.when)}</td><td>${esc(r.where)}</td><td>${esc(r.who)}</td><td class="r">${usd(r.total)}</td></tr>`).join('') || '<tr><td colspan="7">No lines match.</td></tr>';
+  $('atable').tBodies[0].innerHTML = vis.map(r => `<tr${byKey[r.group || r.id] ? ` class="click" data-k="${esc(r.group || r.id)}" tabindex="0"` : ''}><td>${r.conf ? '<span class="tag">Conf.</span>' : ''}${r.me ? '<span class="tag">You</span>' : ''}${esc(r.event)}</td>${SOLO ? '' : `<td>${esc(short(r.team))}</td>`}<td>${esc(r.cat)}</td><td>${esc(r.when)}</td><td>${esc(r.where)}</td><td>${esc(r.who)}</td><td class="r">${usd(r.total)}</td></tr>`).join('') || '<tr><td colspan="7">No lines match.</td></tr>';
   $('allNote').textContent = `${vis.length} of ${D.rows.length} lines, ${usd(vis.reduce((s, r) => s + r.total, 0))}.`;
 }
 
@@ -362,7 +421,7 @@ function detail(k) {
   $('dTitle').textContent = c.name;
   $('dSub').textContent = [c.when, c.where, usd(c.total) + ' across ' + c.lines.length + (c.lines.length > 1 ? ' budget lines' : ' budget line')].join(' · ');
   const ck = store.c[k] || {};
-  const steps = [['reg','Registered'],['air','Travel booked'],['hotel','Hotel booked'],['ok','XT approved']];
+  const steps = c.kind === 'bd' ? [['sch','Scheduled'],['went','Attended'],['fu','Followed up'],['ok','XT approved']] : [['reg','Registered'],['air','Travel booked'],['hotel','Hotel booked'],['ok','XT approved']];
   $('dBody').innerHTML = `
     <div class="acts"><button class="btn" id="fol" aria-pressed="${!!store.f[k]}">${store.f[k] ? '★ Following' : '☆ Follow'}</button></div>
     <div><h3 style="font-size:18px;margin-bottom:8px">Your planning checklist</h3><div class="steps">${steps.map(([id, l]) => `<label><input type="checkbox" id="ck-${id}" data-c="${id}"${ck[id] ? ' checked' : ''}>${l}</label>`).join('')}</div></div>
@@ -392,7 +451,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-k]')
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('tr[data-k]')) detail(e.target.dataset.k); });
 
 /* routing */
-const VIEWS = ['calendar', 'conferences', 'teams', 'all-lines'];
+const VIEWS = ['calendar', 'conferences', 'my-bd', 'teams', 'all-lines'];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'calendar';
   for (const x of VIEWS) { $('v-' + x).hidden = x !== v; $('t-' + x).toggleAttribute('aria-current', x === v); if (x === v) $('t-' + x).setAttribute('aria-current', 'page'); }
@@ -400,9 +459,10 @@ function route() {
 }
 addEventListener('hashchange', route);
 
-function render() { nextUp(); calendar(); ctable(); atable(); }
+function render() { nextUp(); calendar(); ctable(); mytable(); atable(); }
 $('q').addEventListener('input', e => { st.q = e.target.value.trim().toLowerCase(); render(); });
 $('team').addEventListener('change', e => { st.team = e.target.value; render(); });
+$('show').addEventListener('change', e => { st.show = e.target.value; render(); });
 $('mine').addEventListener('change', e => { st.mine = e.target.checked; render(); });
 $('cat').addEventListener('change', e => { st.cat = e.target.value; atable(); });
 document.querySelector('#ctable thead').addEventListener('click', e => {
