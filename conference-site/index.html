@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 conference plan</title>
+<meta name="claude:search" content="A planning site for the year's business-development conferences, built from office and practice-area budget sheets. It shows a month-by-month board of every conference with who is going, where, and what each team budgeted, plus team totals and a searchable list of all budget lines. Viewers can follow conferences and tick off registration, travel and hotel. Looks like a medicine-box label in emerald, pink and black; also called an event calendar, trade-show tracker or conference roadmap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#eef5f1);--soft:light-dark(#4a4f4c,#a9bdb2);--line:light-dark(#0b0b0b,#2c4a3b);--em:#00a86b;--emk:light-dark(#00a86b,#0b5e3f);--pk:light-dark(#ffd6e0,#3a1d27);--pkink:light-dark(#0b0b0b,#ffd6e0);--card:light-dark(#fff,#0a2219);--hi:light-dark(#e8f7f0,#0f3424)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+h1,h2,h3{line-height:1.05;margin:0;font-weight:800}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,32px)}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+
+/* label box */
+.box{border-bottom:3px solid var(--line)}
+.top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);border-inline:3px solid var(--line);max-width:1240px;margin:0 auto}
+.top>div{padding:clamp(18px,3vw,36px)}
+.brand{background:var(--emk);color:#fff}
+.brand p{margin:.6em 0 0;max-width:46ch;font-size:17px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.figs b{display:block;font-size:clamp(26px,3.4vw,40px);line-height:1;font-weight:800}
+.figs span{font-size:14px}
+.next{background:var(--pk);color:var(--pkink);border-left:3px solid var(--line)}
+.next h3{font-size:20px;margin-bottom:10px}
+.next ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.next li button{all:unset;cursor:pointer;display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px;width:100%}
+.next li button:focus-visible{outline:3px solid var(--line)}
+.next .d{font-weight:800}
+.next small{display:block;font-size:13px;opacity:.85}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}.next{border-left:0;border-top:3px solid var(--line)}}
+
+/* nav + filters */
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--line)}
+nav .wrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-block:8px}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs a{flex:none;text-decoration:none;font-weight:700;padding:10px 14px;min-height:44px;display:flex;align-items:center;border:2px solid transparent}
+.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+.flt{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-items:center}
+.flt input,.flt select{min-height:44px;padding:6px 10px;border:2px solid var(--line);background:var(--card);border-radius:0}
+.flt input{width:min(220px,100%)}
+.chk{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:700}
+.chk input{width:20px;height:20px;accent-color:var(--em)}
+@media(max-width:900px){nav{position:static}.flt{margin-left:0;width:100%}.flt input{flex:1 1 160px;width:auto}.flt select{flex:1 1 140px}}
+
+section{padding-block:clamp(24px,4vw,48px)}
+.lede{color:var(--soft);margin:.5em 0 1.4em;max-width:70ch}
+
+/* year board */
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));border-top:3px solid var(--line);border-left:3px solid var(--line)}
+.mo{border-right:3px solid var(--line);border-bottom:3px solid var(--line);padding:14px;min-height:150px;background:var(--card)}
+.mo.q{background:var(--hi)}
+.mo.tbd{background:var(--pk);color:var(--pkink)}
+.mo h3{font-size:22px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.mo h3 small{font-size:14px;font-weight:500}
+.mo.empty{color:var(--soft)}
+.ev{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:8px 0 9px;border-top:1px solid color-mix(in srgb,var(--line) 30%,transparent)}
+.ev:focus-visible{outline:3px solid var(--em)}
+.ev:hover .n{text-decoration:underline}
+.ev .n{font-weight:700;display:block;line-height:1.25}
+.ev .m{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:2px}
+.mo.tbd .ev .m{color:inherit;opacity:.85}
+.ev .day{font-weight:800;color:var(--ink)}
+.mo.tbd .ev .day{color:inherit}
+.star{color:var(--em);font-weight:800}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 6px;border:1.5px solid currentColor;margin-right:4px}
+
+/* teams */
+.teams{display:grid;gap:0;border-top:3px solid var(--line)}
+.trow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 7.5em;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent)}
+.trow .nm{font-weight:700}
+.trow .nm small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.bar{height:22px;background:var(--hi);position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--em)}
+.bar u{position:absolute;inset:0 auto 0 0;background:var(--ink);text-decoration:none}
+.trow .amt{text-align:right;font-weight:700}
+.trow .amt small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;margin-bottom:12px}
+.key span::before{content:"";display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;background:var(--c)}
+@media(max-width:600px){.trow{grid-template-columns:minmax(0,1fr) 6.5em}.trow .bar{grid-column:1/-1;grid-row:2}}
+
+/* tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent);vertical-align:top}
+thead th{border-bottom:3px solid var(--line);font-size:14px;white-space:nowrap}
+thead th button{all:unset;cursor:pointer;font-weight:800}
+thead th button:focus-visible{outline:3px solid var(--em)}
+td.r,th.r{text-align:right}
+tbody tr.click{cursor:pointer}
+tbody tr.click:hover{background:var(--hi)}
+.note{font-size:14px;color:var(--soft);margin-top:12px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+
+/* detail panel */
+dialog{border:3px solid var(--line);padding:0;max-width:min(760px,calc(100vw - 24px));width:100%;background:var(--bg);color:var(--ink);max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:rgb(0 0 0 / .45)}
+.dh{background:var(--emk);color:#fff;padding:20px 22px;display:flex;gap:12px;align-items:flex-start}
+.dh h2{flex:1}
+.dh p{margin:.4em 0 0}
+.x{background:none;border:2px solid #fff;color:#fff;min-width:44px;min-height:44px;font-weight:800;font-size:20px}
+.db{padding:18px 22px 22px;display:grid;gap:18px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:8px 16px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.btn[aria-pressed=true]{background:var(--em);border-color:var(--em);color:#fff}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border:2px solid var(--line)}
+.steps label{display:flex;gap:10px;align-items:center;padding:10px 12px;min-height:48px;font-weight:700;border-right:1px solid color-mix(in srgb,var(--line) 30%,transparent)}
+.steps input{width:22px;height:22px;accent-color:var(--em)}
+.line{border-top:2px solid var(--line);padding-top:12px}
+.line h3{font-size:18px;display:flex;justify-content:space-between;gap:12px}
+.line dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 12px;margin:10px 0 0;font-size:15px}
+.line dt{color:var(--soft)}
+.line dd{margin:0}
+.costs{display:flex;height:14px;margin-top:8px}
+.costs i{display:block;height:100%}
+.ckey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soft)}
+.ckey span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;background:var(--c)}
+footer{border-top:3px solid var(--line);padding-block:20px;font-size:14px;color:var(--soft)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.ev,.btn{transition:background .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="box">
+  <div class="top">
+    <div class="brand">
+      <h1 id="headline">2027 conference plan</h1>
+      <p id="sub">Every conference in the 2027 office and practice-area BD budget requests, by month, with who is going and what each team set aside.</p>
+      <div class="figs" id="figs"></div>
+    </div>
+    <div class="next">
+      <h3 id="nextTitle">Coming up first</h3>
+      <ol id="nextList"></ol>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="wrap">
+    <div class="tabs" role="tablist">
+      <a href="#calendar" id="t-calendar">Calendar</a>
+      <a href="#conferences" id="t-conferences">Conferences</a>
+      <a href="#teams" id="t-teams">Teams</a>
+      <a href="#all-lines" id="t-all-lines">All BD lines</a>
+    </div>
+    <div class="flt">
+      <input id="q" type="search" placeholder="Search events, people, cities" aria-label="Search">
+      <select id="team" aria-label="Team"><option value="">All teams</option></select>
+      <label class="chk"><input type="checkbox" id="mine"> Following</label>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <section id="v-calendar" class="wrap">
+    <h2>Month by month</h2>
+    <p class="lede">Conferences sit in the month their first date falls in. Shaded cells hold the ones budgeted only to a quarter or season; pink holds the ones with no date yet. Click any conference for its budget lines and your planning checklist.</p>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section id="v-conferences" class="wrap" hidden>
+    <h2>All conferences</h2>
+    <p class="lede">One row per conference. Where several teams budgeted the same event, their lines are combined.</p>
+    <div class="scroll"><table class="stack" id="ctable"><thead><tr>
+      <th><button data-s="m">When</button></th><th><button data-s="name">Conference</button></th><th>Where</th><th>Teams</th><th class="r"><button data-s="total">Budget</button></th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section id="v-teams" class="wrap" hidden>
+    <h2>Budget by team</h2>
+    <p class="lede">Each team's requested 2027 BD budget, and how much of it goes to conferences.</p>
+    <div class="key"><span style="--c:var(--em)">Conferences</span><span style="--c:var(--ink)">Other BD lines</span></div>
+    <div class="teams" id="teamRows"></div>
+    <p class="note" id="teamNote"></p>
+  </section>
+
+  <section id="v-all-lines" class="wrap" hidden>
+    <h2>Every BD budget line</h2>
+    <p class="lede">All lines from both workbooks, including memberships, client meetings and sponsorships that are not conferences.</p>
+    <div class="flt" style="margin:0 0 14px"><select id="cat" aria-label="Category"><option value="">All categories</option></select></div>
+    <div class="scroll"><table class="stack" id="atable"><thead><tr>
+      <th>Event / activity</th><th>Team</th><th>Category</th><th>When</th><th>Where</th><th>Attendees</th><th class="r">Total</th>
+    </tr></thead><tbody></tbody></table></div>
+    <p class="note" id="allNote"></p>
+  </section>
+</main>
+
+<footer><div class="wrap" id="foot">Source: 2027 Practice Area and Offices BD budget workbooks. Follows and checklists are saved in this browser only.</div></footer>
+
+<dialog id="dlg" aria-labelledby="dTitle">
+  <div class="dh"><div style="flex:1"><h2 id="dTitle"></h2><p id="dSub"></p></div><button class="x" id="dClose" aria-label="Close">×</button></div>
+  <div class="db" id="dBody"></div>
+</dialog>
+
+<script src="data.js"></script>
+<script>
+{
+const D = window.CONF_DATA || {rows: [], teams: []};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd = n => '$' + Math.round(n).toLocaleString('en-US');
+const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const COSTS = [['Registration','#00a86b'],['Travel','#0b0b0b'],['Hotel','#ff8fab'],['Meals','#7bd3ad'],['Other','#9aa39e']];
+const short = t => t.replace(/^(D\d\d) · .*/, '$1').replace('Enclosure Diagnostics','ED').replace('ED Technical Training','ED Training').replace('Restoration-Renovation-Parking','RRP');
+const city = t => t.replace(/^D\d\d · /, '');
+
+/* storage: follows and checklist, this browser only */
+const KEY = 'cp27-v1';
+let store = {f: {}, c: {}};
+try { store = Object.assign(store, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+
+/* roll conference lines up into conferences */
+const confs = [];
+const byKey = {};
+for (const r of D.rows.filter(r => r.conf)) {
+  const k = r.group || r.id;
+  let c = byKey[k];
+  if (!c) { c = byKey[k] = {key: k, name: r.group || r.event, lines: [], total: 0}; confs.push(c); }
+  c.lines.push(r); c.total += r.total;
+}
+const dayRe = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2}(?:\s*[-–]\s*\d{1,2})?)\b/i;
+for (const c of confs) {
+  const dated = c.lines.filter(l => l.month).sort((a, b) => a.month - b.month)[0];
+  const qd = c.lines.find(l => l.q);
+  c.month = dated ? dated.month : null;
+  c.q = dated ? dated.q : qd ? qd.q : null;
+  const src = dated || qd || c.lines[0];
+  const m = src.when.match(dayRe) || (/^\d/.test(src.when) ? null : null);
+  c.day = m ? m[1].slice(0,3) + ' ' + m[2].replace(/\s*[-–]\s*/, '–') : (c.month ? MON[c.month-1].slice(0,3) : '');
+  c.when = src.when || 'Date TBD';
+  c.where = (c.lines.find(l => l.where && !/^(tbd|n\/a)$/i.test(l.where)) || {}).where || 'TBD';
+  c.teams = [...new Set(c.lines.map(l => l.team))];
+  c.sort = (c.month || (c.q ? c.q * 3 + 0.5 : 99)) + (m ? parseInt(m[2]) / 100 : 0);
+  c.text = (c.name + ' ' + c.lines.map(l => [l.event, l.who, l.where, l.team, l.notes, l.outcome].join(' ')).join(' ')).toLowerCase();
+}
+confs.sort((a, b) => a.sort - b.sort || b.total - a.total);
+
+/* filters */
+const st = {q: '', team: '', mine: false, cat: '', sort: 'm', dir: 1};
+const teamsSorted = D.teams.filter(t => t.lines);
+$('team').insertAdjacentHTML('beforeend', teamsSorted.map(t => `<option value="${esc(t.team)}">${esc(t.team)}</option>`).join(''));
+const cats = [...new Set(D.rows.map(r => r.cat))].sort();
+$('cat').insertAdjacentHTML('beforeend', cats.map(c => `<option>${esc(c)}</option>`).join(''));
+const pass = c => (!st.q || c.text.includes(st.q)) && (!st.team || c.teams.includes(st.team)) && (!st.mine || store.f[c.key]);
+
+/* header */
+function header() {
+  const total = confs.reduce((s, c) => s + c.total, 0);
+  const people = confs.filter(c => c.month).reduce((a, c) => (a[c.month] = (a[c.month] || 0) + 1, a), {});
+  const busy = Object.entries(people).sort((a, b) => b[1] - a[1])[0];
+  $('headline').textContent = `${confs.length} conferences, ${usd(total)} budgeted for 2027`;
+  $('figs').innerHTML = [
+    [confs.filter(c => c.month).length, 'have a month set'],
+    [confs.filter(c => c.teams.length > 1).length, 'shared by 2+ teams'],
+    [busy ? MON[busy[0]-1] : '–', busy ? `busiest month, ${busy[1]} events` : 'busiest month'],
+  ].map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+}
+function nextUp() {
+  const now = new Date();
+  const ym = now.getFullYear() > 2027 ? 13 : now.getFullYear() < 2027 ? 0 : now.getMonth() + 1;
+  const fol = confs.filter(c => store.f[c.key] && c.month && c.month >= ym);
+  const list = (fol.length ? fol : confs.filter(c => c.month && c.month >= ym)).slice(0, 4);
+  $('nextTitle').textContent = fol.length ? 'Next on your follow list' : 'Coming up first';
+  $('nextList').innerHTML = list.map(c => `<li><button data-k="${esc(c.key)}"><span class="d">${esc(c.day)}</span><span>${esc(c.name)}<small>${esc(c.where)} · ${esc(c.teams.map(short).join(', '))}</small></span></button></li>`).join('') || '<li>Nothing dated yet.</li>';
+}
+
+/* calendar */
+function evBtn(c, showDay = true) {
+  return `<button class="ev" data-k="${esc(c.key)}"><span class="n">${store.f[c.key] ? '<span class="star" aria-label="Following">★ </span>' : ''}${esc(c.name)}</span><span class="m">${showDay && c.day ? `<span class="day">${esc(c.day)}</span>` : ''}<span>${esc(c.where)}</span><span>${esc(c.teams.map(short).join(', '))}</span><span>${usd(c.total)}</span></span></button>`;
+}
+function cell(cls, title, list, showDay) {
+  const sum = list.reduce((s, c) => s + c.total, 0);
+  return `<div class="mo ${cls}${list.length ? '' : ' empty'}"><h3>${esc(title)}<small>${list.length ? `${list.length} · ${usd(sum)}` : 'None'}</small></h3>${list.map(c => evBtn(c, showDay)).join('')}</div>`;
+}
+function calendar() {
+  const vis = confs.filter(pass);
+  let h = '';
+  for (let q = 1; q <= 4; q++) {
+    for (let m = q * 3 - 2; m <= q * 3; m++) h += cell('', MON[m-1], vis.filter(c => c.month === m), true);
+    const qo = vis.filter(c => !c.month && c.q === q);
+    if (qo.length) h += cell('q', `Q${q}, month not set`, qo, false);
+  }
+  h += cell('tbd', 'Date TBD', vis.filter(c => !c.month && !c.q), false);
+  $('board').innerHTML = h;
+}
+
+/* conference table */
+function ctable() {
+  const k = st.sort, d = st.dir;
+  const vis = confs.filter(pass).slice().sort((a, b) => k === 'name' ? d * a.name.localeCompare(b.name) : k === 'total' ? d * (a.total - b.total) : d * (a.sort - b.sort));
+  $('ctable').tBodies[0].innerHTML = vis.map(c => `<tr class="click" data-k="${esc(c.key)}" tabindex="0"><td>${esc(c.day || (c.q ? 'Q' + c.q : 'TBD'))}</td><td><b>${store.f[c.key] ? '★ ' : ''}${esc(c.name)}</b></td><td>${esc(c.where)}</td><td>${esc(c.teams.map(short).join(', '))}</td><td class="r">${usd(c.total)}</td></tr>`).join('') || '<tr><td colspan="5">No conferences match.</td></tr>';
+}
+
+/* teams */
+function teams() {
+  const conf = {}, all = {};
+  for (const r of D.rows) { all[r.team] = (all[r.team] || 0) + r.total; if (r.conf) conf[r.team] = (conf[r.team] || 0) + r.total; }
+  const ts = teamsSorted.slice().sort((a, b) => (b.requested || all[b.team]) - (a.requested || all[a.team]));
+  const max = Math.max(...ts.map(t => Math.max(t.requested, all[t.team] || 0)));
+  $('teamRows').innerHTML = ts.map(t => {
+    const req = t.requested || all[t.team] || 0, cf = conf[t.team] || 0, tot = all[t.team] || 0;
+    return `<div class="trow"><div class="nm">${esc(t.team)}<small>${t.kind === 'office' ? 'Office' : 'Practice area'} · ${t.lines} lines</small></div><div class="bar" role="img" aria-label="${esc(usd(cf))} of ${esc(usd(tot))} on conferences"><u style="width:${tot / max * 100}%"></u><i style="width:${cf / max * 100}%"></i></div><div class="amt">${usd(req)}<small>${usd(cf)} conf.</small></div></div>`;
+  }).join('');
+  const odd = ts.filter(t => t.requested && Math.round(all[t.team]) !== Math.round(t.requested));
+  const empty = D.teams.filter(t => !t.lines).map(t => t.team);
+  $('teamNote').textContent = [
+    ...odd.map(t => `${t.team}: line items add up to ${usd(all[t.team])}, but the sheet's requested total is ${usd(t.requested)}; bars use the line items.`),
+    empty.length ? `No lines submitted yet: ${empty.join(', ')}.` : ''
+  ].filter(Boolean).join(' ');
+}
+
+/* all lines */
+function atable() {
+  const q = st.q;
+  const vis = D.rows.filter(r => (!st.team || r.team === st.team) && (!st.cat || r.cat === st.cat) && (!q || [r.event, r.who, r.where, r.team, r.notes, r.outcome, r.cat].join(' ').toLowerCase().includes(q)) && (!st.mine || store.f[r.group || r.id]));
+  $('atable').tBodies[0].innerHTML = vis.map(r => `<tr${r.conf ? ` class="click" data-k="${esc(r.group || r.id)}" tabindex="0"` : ''}><td>${r.conf ? '<span class="tag">Conf.</span>' : ''}${esc(r.event)}</td><td>${esc(short(r.team))}</td><td>${esc(r.cat)}</td><td>${esc(r.when)}</td><td>${esc(r.where)}</td><td>${esc(r.who)}</td><td class="r">${usd(r.total)}</td></tr>`).join('') || '<tr><td colspan="7">No lines match.</td></tr>';
+  $('allNote').textContent = `${vis.length} of ${D.rows.length} lines, ${usd(vis.reduce((s, r) => s + r.total, 0))}.`;
+}
+
+/* detail dialog */
+let openKey = null;
+function detail(k) {
+  const c = byKey[k]; if (!c) return;
+  openKey = k;
+  $('dTitle').textContent = c.name;
+  $('dSub').textContent = [c.when, c.where, usd(c.total) + ' across ' + c.lines.length + (c.lines.length > 1 ? ' budget lines' : ' budget line')].join(' · ');
+  const ck = store.c[k] || {};
+  const steps = [['reg','Registered'],['air','Travel booked'],['hotel','Hotel booked'],['ok','XT approved']];
+  $('dBody').innerHTML = `
+    <div class="acts"><button class="btn" id="fol" aria-pressed="${!!store.f[k]}">${store.f[k] ? '★ Following' : '☆ Follow'}</button></div>
+    <div><h3 style="font-size:18px;margin-bottom:8px">Your planning checklist</h3><div class="steps">${steps.map(([id, l]) => `<label><input type="checkbox" id="ck-${id}" data-c="${id}"${ck[id] ? ' checked' : ''}>${l}</label>`).join('')}</div></div>
+    <div class="ckey">${COSTS.map(([n, col]) => `<span style="--c:${col}">${n}</span>`).join('')}</div>
+    ${c.lines.map(l => {
+      const t = l.cost.reduce((s, x) => s + x, 0);
+      return `<div class="line"><h3><span>${esc(l.team)}</span><span>${usd(l.total)}</span></h3>
+      ${t ? `<div class="costs" role="img" aria-label="${esc(COSTS.map(([n], i) => n + ' ' + usd(l.cost[i])).join(', '))}">${l.cost.map((x, i) => x ? `<i style="width:${x / t * 100}%;background:${COSTS[i][1]}" title="${COSTS[i][0]} ${usd(x)}"></i>` : '').join('')}</div>` : ''}
+      <dl>${[['Line item', l.event], ['Attendees', l.who], ['When', l.when], ['Where', l.where], ['Category', l.cat], ['Sector', l.sector], ['Practice', l.practice], ['Breakdown', t ? COSTS.map(([n], i) => l.cost[i] ? n + ' ' + usd(l.cost[i]) : '').filter(Boolean).join(', ') : ''], ['Outcome', l.outcome], ['Notes', l.notes]].filter(([, v]) => v).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`;
+    }).join('')}`;
+  if (!$('dlg').open) $('dlg').showModal();
+}
+$('dBody').addEventListener('click', e => {
+  if (e.target.id !== 'fol') return;
+  store.f[openKey] ? delete store.f[openKey] : (store.f[openKey] = 1);
+  save(); detail(openKey); render();
+});
+$('dBody').addEventListener('change', e => {
+  const id = e.target.dataset.c; if (!id) return;
+  const ck = store.c[openKey] = store.c[openKey] || {};
+  e.target.checked ? ck[id] = 1 : delete ck[id];
+  save();
+});
+$('dClose').addEventListener('click', () => $('dlg').close());
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b && !b.closest('dialog')) detail(b.dataset.k); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('tr[data-k]')) detail(e.target.dataset.k); });
+
+/* routing */
+const VIEWS = ['calendar', 'conferences', 'teams', 'all-lines'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'calendar';
+  for (const x of VIEWS) { $('v-' + x).hidden = x !== v; $('t-' + x).toggleAttribute('aria-current', x === v); if (x === v) $('t-' + x).setAttribute('aria-current', 'page'); }
+  try { localStorage.setItem(KEY + '-view', v); } catch (e) {}
+}
+addEventListener('hashchange', route);
+
+function render() { nextUp(); calendar(); ctable(); atable(); }
+$('q').addEventListener('input', e => { st.q = e.target.value.trim().toLowerCase(); render(); });
+$('team').addEventListener('change', e => { st.team = e.target.value; render(); });
+$('mine').addEventListener('change', e => { st.mine = e.target.checked; render(); });
+$('cat').addEventListener('change', e => { st.cat = e.target.value; atable(); });
+document.querySelector('#ctable thead').addEventListener('click', e => {
+  const s = e.target.dataset.s; if (!s) return;
+  st.dir = st.sort === s ? -st.dir : (s === 'total' ? -1 : 1); st.sort = s; ctable();
+});
+
+if (!D.rows.length) $('sub').textContent = 'The data file did not load. Rebuild data.js with tools/build_data.py.';
+header(); teams(); render(); route();
+$('foot').textContent = `Source: 2027 Practice Area and Offices BD budget workbooks (data built ${D.built || ''}). Conference lines are detected from category and event name, and same-event lines from different teams are combined. Follows and checklists are saved in this browser only.`;
+}
+</script>
+</body>
+</html>
