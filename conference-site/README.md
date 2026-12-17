@@ -6,8 +6,12 @@ A static site for following the conferences in the 2027 BD budget requests (offi
 - `data.js` – generated data. Rebuild it when the budget workbooks change:
 
 ```
-python3 tools/build_data.py PRACTICE_AREA_BD_BUDGET_2027.xlsx OFFICES_BD_BUDGET_2027.xlsx > data.js
+python3 tools/build_data.py PRACTICE_AREA_BD_BUDGET_2027.xlsx OFFICES_BD_BUDGET_2027.xlsx --only D26 > data.js
 ```
+
+`--only D26` limits the site to the Miami office (the current build). Leave it off for every office and practice
+area, or pass a comma-separated list of sheet prefixes (e.g. `--only D26,Forensics`). With one sheet, the site
+shows attendees instead of team names and replaces the Teams tab with a budget-by-category view.
 
 Open `index.html` in a browser (no server needed). Conference lines are detected from category and event name;
 lines for the same event from different teams are combined using the `GROUPS` table in `tools/build_data.py`.

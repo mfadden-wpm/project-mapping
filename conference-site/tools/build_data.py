@@ -1,6 +1,8 @@
 """Build data.js for the 2027 conference planning site from the BD budget workbooks.
 
-Usage: python3 build_data.py PRACTICE_AREA_BD_BUDGET_2027.xlsx OFFICES_BD_BUDGET_2027.xlsx > ../data.js
+Usage: python3 build_data.py PRACTICE_AREA_BD_BUDGET_2027.xlsx OFFICES_BD_BUDGET_2027.xlsx [--only D26] > ../data.js
+
+--only limits the site to one or more sheets, matched by the start of the sheet name (e.g. D26 for Miami).
 """
 import json, re, sys, hashlib, datetime
 import openpyxl
@@ -106,13 +108,15 @@ def team_of(ws, title):
     return title.split('|')[-1].strip().replace(' — ', ' · '), 'office'
 
 
-def main(practice, offices):
+def main(practice, offices, only=()):
     rows, teams = [], []
     for path in (practice, offices):
         wb = openpyxl.load_workbook(path, data_only=True)
         wbv = openpyxl.load_workbook(path)  # raw values for datetime cells
         for ws in wb:
             if ws.title == 'MASTER BUDGET' or ws.title.startswith('D99'):
+                continue
+            if only and not any(ws.title.startswith(o) for o in only):
                 continue
             data = list(ws.iter_rows(values_only=True))
             title = clean(data[0][0])
@@ -157,4 +161,10 @@ def main(practice, offices):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    args = sys.argv[1:]
+    only = ()
+    if '--only' in args:
+        i = args.index('--only')
+        only = tuple(args[i + 1].split(','))
+        del args[i:i + 2]
+    main(args[0], args[1], only)

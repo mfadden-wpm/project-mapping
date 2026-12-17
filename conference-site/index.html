@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2027 conference plan</title>
-<meta name="claude:search" content="A planning site for the year's business-development conferences, built from office and practice-area budget sheets. It shows a month-by-month board of every conference with who is going, where, and what each team budgeted, plus team totals and a searchable list of all budget lines. Viewers can follow conferences and tick off registration, travel and hotel. Looks like a medicine-box label in emerald, pink and black; also called an event calendar, trade-show tracker or conference roadmap.">
+<meta name="claude:search" content="A planning site for one office's business-development conferences for the year, built from its budget sheet. It shows a month-by-month board of every conference with who is going, where, and what was budgeted, plus a budget breakdown by category and a searchable list of all budget lines. Viewers can follow conferences and tick off registration, travel and hotel. Looks like a medicine-box label in emerald, pink and black; also called an event calendar, trade-show tracker or conference roadmap.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -254,6 +254,8 @@ const teamsSorted = D.teams.filter(t => t.lines);
 $('team').insertAdjacentHTML('beforeend', teamsSorted.map(t => `<option value="${esc(t.team)}">${esc(t.team)}</option>`).join(''));
 const cats = [...new Set(D.rows.map(r => r.cat))].sort();
 $('cat').insertAdjacentHTML('beforeend', cats.map(c => `<option>${esc(c)}</option>`).join(''));
+const ONE = teamsSorted.length === 1 ? teamsSorted[0] : null;
+const tm = c => ONE ? [...new Set(c.lines.map(l => l.who).filter(Boolean))].join('; ') || 'Attendees TBD' : c.teams.map(short).join(', ');
 const pass = c => (!st.q || c.text.includes(st.q)) && (!st.team || c.teams.includes(st.team)) && (!st.mine || store.f[c.key]);
 
 /* header */
@@ -261,10 +263,11 @@ function header() {
   const total = confs.reduce((s, c) => s + c.total, 0);
   const people = confs.filter(c => c.month).reduce((a, c) => (a[c.month] = (a[c.month] || 0) + 1, a), {});
   const busy = Object.entries(people).sort((a, b) => b[1] - a[1])[0];
-  $('headline').textContent = `${confs.length} conferences, ${usd(total)} budgeted for 2027`;
+  $('headline').textContent = ONE ? `${city(ONE.team)}: ${confs.length} conferences, ${usd(total)} for 2027` : `${confs.length} conferences, ${usd(total)} budgeted for 2027`;
+  const bud = ONE ? (ONE.requested || D.rows.reduce((s, r) => s + r.total, 0)) : 0;
   $('figs').innerHTML = [
     [confs.filter(c => c.month).length, 'have a month set'],
-    [confs.filter(c => c.teams.length > 1).length, 'shared by 2+ teams'],
+    ONE ? [Math.round(total / bud * 100) + '%', `of the ${usd(bud)} BD budget`] : [confs.filter(c => c.teams.length > 1).length, 'shared by 2+ teams'],
     [busy ? MON[busy[0]-1] : '–', busy ? `busiest month, ${busy[1]} events` : 'busiest month'],
   ].map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
 }
@@ -274,12 +277,12 @@ function nextUp() {
   const fol = confs.filter(c => store.f[c.key] && c.month && c.month >= ym);
   const list = (fol.length ? fol : confs.filter(c => c.month && c.month >= ym)).slice(0, 4);
   $('nextTitle').textContent = fol.length ? 'Next on your follow list' : 'Coming up first';
-  $('nextList').innerHTML = list.map(c => `<li><button data-k="${esc(c.key)}"><span class="d">${esc(c.day)}</span><span>${esc(c.name)}<small>${esc(c.where)} · ${esc(c.teams.map(short).join(', '))}</small></span></button></li>`).join('') || '<li>Nothing dated yet.</li>';
+  $('nextList').innerHTML = list.map(c => `<li><button data-k="${esc(c.key)}"><span class="d">${esc(c.day)}</span><span>${esc(c.name)}<small>${esc(c.where)} · ${esc(tm(c))}</small></span></button></li>`).join('') || '<li>Nothing dated yet.</li>';
 }
 
 /* calendar */
 function evBtn(c, showDay = true) {
-  return `<button class="ev" data-k="${esc(c.key)}"><span class="n">${store.f[c.key] ? '<span class="star" aria-label="Following">★ </span>' : ''}${esc(c.name)}</span><span class="m">${showDay && c.day ? `<span class="day">${esc(c.day)}</span>` : ''}<span>${esc(c.where)}</span><span>${esc(c.teams.map(short).join(', '))}</span><span>${usd(c.total)}</span></span></button>`;
+  return `<button class="ev" data-k="${esc(c.key)}"><span class="n">${store.f[c.key] ? '<span class="star" aria-label="Following">★ </span>' : ''}${esc(c.name)}</span><span class="m">${showDay && c.day ? `<span class="day">${esc(c.day)}</span>` : ''}<span>${esc(c.where)}</span><span>${esc(tm(c))}</span><span>${usd(c.total)}</span></span></button>`;
 }
 function cell(cls, title, list, showDay) {
   const sum = list.reduce((s, c) => s + c.total, 0);
@@ -301,11 +304,12 @@ function calendar() {
 function ctable() {
   const k = st.sort, d = st.dir;
   const vis = confs.filter(pass).slice().sort((a, b) => k === 'name' ? d * a.name.localeCompare(b.name) : k === 'total' ? d * (a.total - b.total) : d * (a.sort - b.sort));
-  $('ctable').tBodies[0].innerHTML = vis.map(c => `<tr class="click" data-k="${esc(c.key)}" tabindex="0"><td>${esc(c.day || (c.q ? 'Q' + c.q : 'TBD'))}</td><td><b>${store.f[c.key] ? '★ ' : ''}${esc(c.name)}</b></td><td>${esc(c.where)}</td><td>${esc(c.teams.map(short).join(', '))}</td><td class="r">${usd(c.total)}</td></tr>`).join('') || '<tr><td colspan="5">No conferences match.</td></tr>';
+  $('ctable').tBodies[0].innerHTML = vis.map(c => `<tr class="click" data-k="${esc(c.key)}" tabindex="0"><td>${esc(c.day || (c.q ? 'Q' + c.q : 'TBD'))}</td><td><b>${store.f[c.key] ? '★ ' : ''}${esc(c.name)}</b></td><td>${esc(c.where)}</td><td>${esc(tm(c))}</td><td class="r">${usd(c.total)}</td></tr>`).join('') || '<tr><td colspan="5">No conferences match.</td></tr>';
 }
 
 /* teams */
 function teams() {
+  if (ONE) return budget();
   const conf = {}, all = {};
   for (const r of D.rows) { all[r.team] = (all[r.team] || 0) + r.total; if (r.conf) conf[r.team] = (conf[r.team] || 0) + r.total; }
   const ts = teamsSorted.slice().sort((a, b) => (b.requested || all[b.team]) - (a.requested || all[a.team]));
@@ -322,11 +326,22 @@ function teams() {
   ].filter(Boolean).join(' ');
 }
 
+/* single office: budget by category */
+function budget() {
+  const by = {};
+  for (const r of D.rows) { const b = by[r.cat] = by[r.cat] || {cf: 0, tot: 0, n: 0}; b.tot += r.total; b.n++; if (r.conf) b.cf += r.total; }
+  const rows = Object.entries(by).sort((a, b) => b[1].tot - a[1].tot);
+  const max = Math.max(...rows.map(([, b]) => b.tot));
+  $('teamRows').innerHTML = rows.map(([k, b]) => `<div class="trow"><div class="nm">${esc(k)}<small>${b.n} lines</small></div><div class="bar" role="img" aria-label="${esc(usd(b.cf))} of ${esc(usd(b.tot))} on conferences"><u style="width:${b.tot / max * 100}%"></u><i style="width:${b.cf / max * 100}%"></i></div><div class="amt">${usd(b.tot)}<small>${usd(b.cf)} conf.</small></div></div>`).join('');
+  const sum = D.rows.reduce((s, r) => s + r.total, 0);
+  $('teamNote').textContent = Math.round(sum) === Math.round(ONE.requested) ? `Lines add up to the requested ${usd(ONE.requested)}.` : `Lines add up to ${usd(sum)}; the sheet's requested total is ${usd(ONE.requested)}.`;
+}
+
 /* all lines */
 function atable() {
   const q = st.q;
   const vis = D.rows.filter(r => (!st.team || r.team === st.team) && (!st.cat || r.cat === st.cat) && (!q || [r.event, r.who, r.where, r.team, r.notes, r.outcome, r.cat].join(' ').toLowerCase().includes(q)) && (!st.mine || store.f[r.group || r.id]));
-  $('atable').tBodies[0].innerHTML = vis.map(r => `<tr${r.conf ? ` class="click" data-k="${esc(r.group || r.id)}" tabindex="0"` : ''}><td>${r.conf ? '<span class="tag">Conf.</span>' : ''}${esc(r.event)}</td><td>${esc(short(r.team))}</td><td>${esc(r.cat)}</td><td>${esc(r.when)}</td><td>${esc(r.where)}</td><td>${esc(r.who)}</td><td class="r">${usd(r.total)}</td></tr>`).join('') || '<tr><td colspan="7">No lines match.</td></tr>';
+  $('atable').tBodies[0].innerHTML = vis.map(r => `<tr${r.conf ? ` class="click" data-k="${esc(r.group || r.id)}" tabindex="0"` : ''}><td>${r.conf ? '<span class="tag">Conf.</span>' : ''}${esc(r.event)}</td>${ONE ? '' : `<td>${esc(short(r.team))}</td>`}<td>${esc(r.cat)}</td><td>${esc(r.when)}</td><td>${esc(r.where)}</td><td>${esc(r.who)}</td><td class="r">${usd(r.total)}</td></tr>`).join('') || '<tr><td colspan="7">No lines match.</td></tr>';
   $('allNote').textContent = `${vis.length} of ${D.rows.length} lines, ${usd(vis.reduce((s, r) => s + r.total, 0))}.`;
 }
 
@@ -386,9 +401,20 @@ document.querySelector('#ctable thead').addEventListener('click', e => {
   st.dir = st.sort === s ? -st.dir : (s === 'total' ? -1 : 1); st.sort = s; ctable();
 });
 
+if (ONE) {
+  document.title = `${city(ONE.team)} conference plan`;
+  $('team').hidden = true;
+  $('t-teams').textContent = 'Budget';
+  $('sub').textContent = `Every conference in the ${city(ONE.team)} office’s 2027 BD budget request, by month, with who is going and what was set aside.`;
+  document.querySelector('#v-teams h2').textContent = 'Budget by category';
+  document.querySelector('#v-teams .lede').textContent = `Where the ${city(ONE.team)} office's 2027 BD budget goes, and how much of each category is conferences.`;
+  document.querySelector('#v-conferences .lede').textContent = 'One row per conference, with attendees and budget.';
+  document.querySelector('#ctable thead th:nth-child(4)').textContent = 'Who';
+  document.querySelector('#atable thead th:nth-child(2)').hidden = true;
+}
 if (!D.rows.length) $('sub').textContent = 'The data file did not load. Rebuild data.js with tools/build_data.py.';
 header(); teams(); render(); route();
-$('foot').textContent = `Source: 2027 Practice Area and Offices BD budget workbooks (data built ${D.built || ''}). Conference lines are detected from category and event name, and same-event lines from different teams are combined. Follows and checklists are saved in this browser only.`;
+$('foot').textContent = `Source: ${ONE ? ONE.team + ' sheet of the ' : ''}2027 Offices BD budget workbook${ONE ? '' : 's'} (data built ${D.built || ''}). Conference lines are detected from category and event name${ONE ? '' : ', and same-event lines from different teams are combined'}. Follows and checklists are saved in this browser only.`;
 }
 </script>
 </body>
